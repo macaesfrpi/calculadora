@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Calculadora</title>
+  <title>Calculadora Científica</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -19,219 +19,461 @@
     .calculator {
       background: #16213e;
       border-radius: 20px;
-      padding: 24px;
+      padding: 20px;
       box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-      width: 320px;
+      width: 480px;
     }
 
+    /* Display */
     .display {
-      background: #0f3460;
+      background: #0a1628;
       border-radius: 12px;
-      padding: 16px 20px;
-      margin-bottom: 20px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
       text-align: right;
-      min-height: 90px;
+      min-height: 100px;
       display: flex;
       flex-direction: column;
-      justify-content: flex-end;
+      justify-content: space-between;
     }
 
-    .display .expression {
-      color: #a8b2d8;
-      font-size: 14px;
-      min-height: 20px;
-      margin-bottom: 4px;
+    .display-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mode-badges {
+      display: flex;
+      gap: 6px;
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-deg { background: #533483; color: #cbb8ff; }
+    .badge-rad { background: #1a6b4a; color: #7dffbe; }
+    .badge-inv { background: #8b1a1a; color: #ffaaaa; display: none; }
+    .badge-inv.active { display: inline; }
+
+    .memory-indicator {
+      font-size: 10px;
+      color: #e94560;
+      font-weight: 700;
+      min-width: 14px;
+    }
+
+    .expression {
+      color: #6b7aab;
+      font-size: 13px;
+      min-height: 18px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      text-align: right;
     }
 
-    .display .result {
+    .result {
       color: #e2e8f0;
-      font-size: 36px;
+      font-size: 38px;
       font-weight: 300;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
+    /* Button grid */
     .buttons {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
     }
 
     button {
       border: none;
-      border-radius: 12px;
-      font-size: 18px;
+      border-radius: 10px;
+      font-size: 14px;
       font-weight: 500;
-      height: 60px;
+      height: 52px;
       cursor: pointer;
-      transition: transform 0.1s, opacity 0.1s;
+      transition: transform 0.08s, filter 0.08s;
+      letter-spacing: 0.2px;
     }
 
-    button:active { transform: scale(0.94); }
+    button:active { transform: scale(0.93); filter: brightness(1.2); }
 
-    .btn-number {
-      background: #1a1a3e;
-      color: #e2e8f0;
+    /* Color classes */
+    .btn-num  { background: #1c1c40; color: #e2e8f0; }
+    .btn-num:hover  { background: #26265a; }
+
+    .btn-op   { background: #3a2060; color: #d4b8ff; }
+    .btn-op:hover   { background: #4e2d80; }
+
+    .btn-sci  { background: #0f2d4a; color: #80c8ff; font-size: 13px; }
+    .btn-sci:hover  { background: #163d62; }
+
+    .btn-fn   { background: #102a20; color: #6fffc8; font-size: 13px; }
+    .btn-fn:hover   { background: #183d2e; }
+
+    .btn-ctrl { background: #1e2a50; color: #a8b2d8; }
+    .btn-ctrl:hover { background: #2a3868; }
+
+    .btn-eq   { background: #e94560; color: #fff; font-size: 18px; }
+    .btn-eq:hover   { background: #ff5577; }
+
+    .btn-inv  { background: #5a0e0e; color: #ffaaaa; }
+    .btn-inv:hover  { background: #7a1212; }
+    .btn-inv.on { background: #8b1a1a; box-shadow: 0 0 8px #e9456066; }
+
+    .span2 { grid-column: span 2; }
+
+    /* Separator line */
+    .sep {
+      grid-column: span 5;
+      height: 1px;
+      background: #ffffff10;
+      margin: 2px 0;
     }
-
-    .btn-number:hover { background: #252555; }
-
-    .btn-operator {
-      background: #533483;
-      color: #fff;
-    }
-
-    .btn-operator:hover { background: #6a42a8; }
-
-    .btn-equals {
-      background: #e94560;
-      color: #fff;
-      grid-column: span 2;
-    }
-
-    .btn-equals:hover { background: #ff5577; }
-
-    .btn-clear {
-      background: #2d3561;
-      color: #a8b2d8;
-    }
-
-    .btn-clear:hover { background: #3d4571; }
-
-    .btn-zero { grid-column: span 2; }
   </style>
 </head>
 <body>
-  <div class="calculator">
-    <div class="display">
-      <div class="expression" id="expression"></div>
-      <div class="result" id="result">0</div>
+<div class="calculator">
+  <div class="display">
+    <div class="display-top">
+      <div class="mode-badges">
+        <span class="badge badge-deg" id="badge-angle">DEG</span>
+        <span class="badge badge-inv" id="badge-inv">INV</span>
+      </div>
+      <span class="memory-indicator" id="mem-ind"></span>
     </div>
-    <div class="buttons">
-      <button class="btn-clear" onclick="clearAll()">AC</button>
-      <button class="btn-clear" onclick="toggleSign()">+/-</button>
-      <button class="btn-clear" onclick="percent()">%</button>
-      <button class="btn-operator" onclick="setOperator('/')">÷</button>
-
-      <button class="btn-number" onclick="appendNumber('7')">7</button>
-      <button class="btn-number" onclick="appendNumber('8')">8</button>
-      <button class="btn-number" onclick="appendNumber('9')">9</button>
-      <button class="btn-operator" onclick="setOperator('*')">×</button>
-
-      <button class="btn-number" onclick="appendNumber('4')">4</button>
-      <button class="btn-number" onclick="appendNumber('5')">5</button>
-      <button class="btn-number" onclick="appendNumber('6')">6</button>
-      <button class="btn-operator" onclick="setOperator('-')">−</button>
-
-      <button class="btn-number" onclick="appendNumber('1')">1</button>
-      <button class="btn-number" onclick="appendNumber('2')">2</button>
-      <button class="btn-number" onclick="appendNumber('3')">3</button>
-      <button class="btn-operator" onclick="setOperator('+')">+</button>
-
-      <button class="btn-number btn-zero" onclick="appendNumber('0')">0</button>
-      <button class="btn-number" onclick="appendDecimal()">.</button>
-      <button class="btn-equals" onclick="calculate()">=</button>
-    </div>
+    <div class="expression" id="expression"></div>
+    <div class="result" id="result">0</div>
   </div>
 
-  <script>
-    let current = '0';
-    let previous = null;
-    let operator = null;
-    let justCalculated = false;
+  <div class="buttons">
+    <!-- Row 1: INV / mode / memory -->
+    <button class="btn-inv" id="btn-inv" onclick="toggleInv()">INV</button>
+    <button class="btn-ctrl" onclick="toggleAngle()" id="btn-angle">DEG</button>
+    <button class="btn-ctrl" onclick="memClear()">MC</button>
+    <button class="btn-ctrl" onclick="memRecall()">MR</button>
+    <button class="btn-ctrl" onclick="memAdd()">M+</button>
 
-    const resultEl = document.getElementById('result');
-    const expressionEl = document.getElementById('expression');
+    <div class="sep"></div>
 
-    function updateDisplay() {
-      resultEl.textContent = current.length > 12 ? parseFloat(current).toExponential(5) : current;
+    <!-- Row 2: scientific -->
+    <button class="btn-sci" id="btn-sin"  onclick="applyFn('sin')">sin</button>
+    <button class="btn-sci" id="btn-cos"  onclick="applyFn('cos')">cos</button>
+    <button class="btn-sci" id="btn-tan"  onclick="applyFn('tan')">tan</button>
+    <button class="btn-sci" id="btn-log"  onclick="applyFn('log')">log</button>
+    <button class="btn-sci" id="btn-ln"   onclick="applyFn('ln')">ln</button>
+
+    <!-- Row 3: scientific -->
+    <button class="btn-sci" onclick="applyFn('sqrt')">√x</button>
+    <button class="btn-sci" onclick="applyFn('sq')">x²</button>
+    <button class="btn-sci" onclick="applyFn('cube')">x³</button>
+    <button class="btn-op"  onclick="startPow()">xʸ</button>
+    <button class="btn-sci" onclick="applyFn('fact')">n!</button>
+
+    <!-- Row 4: scientific -->
+    <button class="btn-fn" onclick="applyFn('abs')">|x|</button>
+    <button class="btn-fn" onclick="insertConst('pi')">π</button>
+    <button class="btn-fn" onclick="insertConst('e')">e</button>
+    <button class="btn-fn" onclick="insertParen('(')">( </button>
+    <button class="btn-fn" onclick="insertParen(')')"> )</button>
+
+    <div class="sep"></div>
+
+    <!-- Row 5: standard top -->
+    <button class="btn-ctrl" onclick="clearAll()">AC</button>
+    <button class="btn-ctrl" onclick="backspace()">⌫</button>
+    <button class="btn-ctrl" onclick="toggleSign()">+/−</button>
+    <button class="btn-ctrl" onclick="percent()">%</button>
+    <button class="btn-op"   onclick="setOperator('/')">÷</button>
+
+    <!-- Row 6 -->
+    <button class="btn-num" onclick="appendNumber('7')">7</button>
+    <button class="btn-num" onclick="appendNumber('8')">8</button>
+    <button class="btn-num" onclick="appendNumber('9')">9</button>
+    <button class="btn-op"  onclick="setOperator('mod')">mod</button>
+    <button class="btn-op"  onclick="setOperator('*')">×</button>
+
+    <!-- Row 7 -->
+    <button class="btn-num" onclick="appendNumber('4')">4</button>
+    <button class="btn-num" onclick="appendNumber('5')">5</button>
+    <button class="btn-num" onclick="appendNumber('6')">6</button>
+    <button class="btn-op"  onclick="setOperator('root')">ʸ√x</button>
+    <button class="btn-op"  onclick="setOperator('-')">−</button>
+
+    <!-- Row 8 -->
+    <button class="btn-num" onclick="appendNumber('1')">1</button>
+    <button class="btn-num" onclick="appendNumber('2')">2</button>
+    <button class="btn-num" onclick="appendNumber('3')">3</button>
+    <button class="btn-sci" onclick="applyFn('exp10')">10ˣ</button>
+    <button class="btn-op"  onclick="setOperator('+')">+</button>
+
+    <!-- Row 9 -->
+    <button class="btn-num span2" onclick="appendNumber('0')">0</button>
+    <button class="btn-num" onclick="appendDecimal()">.</button>
+    <button class="btn-sci" onclick="applyFn('expE')">eˣ</button>
+    <button class="btn-eq"  onclick="calculate()">=</button>
+  </div>
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+  let current        = '0';
+  let previous       = null;
+  let operator       = null;
+  let justCalculated = false;
+  let angleMode      = 'deg';   // 'deg' | 'rad'
+  let invMode        = false;
+  let memory         = 0;
+  let parenDepth     = 0;
+
+  const resultEl  = document.getElementById('result');
+  const exprEl    = document.getElementById('expression');
+  const memIndEl  = document.getElementById('mem-ind');
+  const badgeInv  = document.getElementById('badge-inv');
+  const btnInv    = document.getElementById('btn-inv');
+  const btnAngle  = document.getElementById('btn-angle');
+  const badgeAngle= document.getElementById('badge-angle');
+
+  // ── Display ────────────────────────────────────────────────────────────────
+  function updateDisplay() {
+    const n = parseFloat(current);
+    if (current === 'Erro' || current === 'Indefinido') {
+      resultEl.textContent = current;
+    } else if (Math.abs(n) >= 1e13 || (Math.abs(n) < 1e-7 && n !== 0)) {
+      resultEl.textContent = n.toExponential(6);
+    } else {
+      resultEl.textContent = current.length > 14
+        ? parseFloat(parseFloat(current).toPrecision(10)).toString()
+        : current;
+    }
+  }
+
+  // ── Number input ───────────────────────────────────────────────────────────
+  function appendNumber(d) {
+    if (justCalculated) { current = '0'; justCalculated = false; }
+    if (current === 'Erro' || current === 'Indefinido') current = '0';
+    if (current === '0' && d !== '.') current = d;
+    else if (current.length < 15) current += d;
+    updateDisplay();
+  }
+
+  function appendDecimal() {
+    if (justCalculated) { current = '0'; justCalculated = false; }
+    if (!current.includes('.')) current += '.';
+    updateDisplay();
+  }
+
+  function backspace() {
+    if (current.length > 1) current = current.slice(0, -1);
+    else current = '0';
+    updateDisplay();
+  }
+
+  // ── Operators ──────────────────────────────────────────────────────────────
+  const opSym = { '+': '+', '-': '−', '*': '×', '/': '÷', mod: 'mod', pow: '^', root: 'ʸ√' };
+
+  function setOperator(op) {
+    if (operator && !justCalculated) calculate(true);
+    previous = current;
+    operator = op;
+    justCalculated = false;
+    current = '0';
+    exprEl.textContent = `${previous} ${opSym[op] ?? op}`;
+  }
+
+  function startPow() { setOperator('pow'); }
+
+  function calculate(chaining = false) {
+    if (!operator || previous === null) return;
+    const a = parseFloat(previous);
+    const b = parseFloat(current);
+    let result;
+
+    switch (operator) {
+      case '+':    result = a + b; break;
+      case '-':    result = a - b; break;
+      case '*':    result = a * b; break;
+      case '/':    result = b === 0 ? null : a / b; break;
+      case 'mod':  result = b === 0 ? null : a % b; break;
+      case 'pow':  result = Math.pow(a, b); break;
+      case 'root': result = b === 0 ? null : Math.pow(a, 1 / b); break;
     }
 
-    function appendNumber(num) {
-      if (justCalculated) { current = '0'; justCalculated = false; }
-      if (current === '0' && num !== '.') current = num;
-      else if (current.length < 12) current += num;
-      updateDisplay();
+    if (!chaining) {
+      exprEl.textContent = `${previous} ${opSym[operator] ?? operator} ${current} =`;
+      operator = null;
+      previous = null;
+      justCalculated = true;
     }
 
-    function appendDecimal() {
-      if (justCalculated) { current = '0'; justCalculated = false; }
-      if (!current.includes('.')) current += '.';
-      updateDisplay();
+    if (result === null) { current = 'Indefinido'; }
+    else if (!isFinite(result)) { current = 'Erro'; }
+    else { current = fmtNum(result); }
+    updateDisplay();
+  }
+
+  function fmtNum(n) {
+    const s = parseFloat(n.toPrecision(12)).toString();
+    return s;
+  }
+
+  // ── Scientific functions ───────────────────────────────────────────────────
+  function toRad(x) { return angleMode === 'deg' ? x * Math.PI / 180 : x; }
+  function fromRad(x) { return angleMode === 'deg' ? x * 180 / Math.PI : x; }
+
+  const fnMap = {
+    sin:   x => Math.sin(toRad(x)),
+    cos:   x => Math.cos(toRad(x)),
+    tan:   x => {
+      const r = toRad(x);
+      // tan(90°) → undefined
+      if (Math.abs(Math.cos(r)) < 1e-10) return null;
+      return Math.tan(r);
+    },
+    asin:  x => { if (x < -1 || x > 1) return null; return fromRad(Math.asin(x)); },
+    acos:  x => { if (x < -1 || x > 1) return null; return fromRad(Math.acos(x)); },
+    atan:  x => fromRad(Math.atan(x)),
+    log:   x => { if (x <= 0) return null; return Math.log10(x); },
+    ln:    x => { if (x <= 0) return null; return Math.log(x); },
+    sqrt:  x => { if (x < 0) return null; return Math.sqrt(x); },
+    cbrt:  x => Math.cbrt(x),
+    sq:    x => x * x,
+    cube:  x => x * x * x,
+    fact:  x => {
+      if (x < 0 || !Number.isInteger(x) || x > 170) return null;
+      let r = 1; for (let i = 2; i <= x; i++) r *= i; return r;
+    },
+    abs:   x => Math.abs(x),
+    exp10: x => Math.pow(10, x),
+    expE:  x => Math.exp(x),
+  };
+
+  // INV mappings
+  const invFnMap = {
+    sin: 'asin', cos: 'acos', tan: 'atan',
+    log: 'exp10', ln: 'expE',
+    sqrt: 'sq', sq: 'sqrt',
+    cube: 'cbrt',
+  };
+
+  // Button label swaps when INV active
+  const invLabels = {
+    'btn-sin': ['sin', 'sin⁻¹'],
+    'btn-cos': ['cos', 'cos⁻¹'],
+    'btn-tan': ['tan', 'tan⁻¹'],
+    'btn-log': ['log', '10ˣ'],
+    'btn-ln':  ['ln',  'eˣ'],
+  };
+
+  function applyFn(fn) {
+    if (current === 'Erro' || current === 'Indefinido') return;
+    const activeFn = (invMode && invFnMap[fn]) ? invFnMap[fn] : fn;
+    const x = parseFloat(current);
+    const handler = fnMap[activeFn];
+    if (!handler) return;
+    const r = handler(x);
+    exprEl.textContent = `${activeFn}(${current})`;
+    if (r === null || !isFinite(r)) { current = 'Erro'; }
+    else { current = fmtNum(r); }
+    justCalculated = true;
+    updateDisplay();
+  }
+
+  function insertConst(name) {
+    if (justCalculated) justCalculated = false;
+    const val = name === 'pi' ? Math.PI : Math.E;
+    current = fmtNum(val);
+    updateDisplay();
+  }
+
+  function insertParen(p) {
+    if (p === '(') {
+      parenDepth++;
+      exprEl.textContent = (exprEl.textContent || '') + ' (';
+      if (operator === null) { previous = current; operator = '*'; }
+    } else {
+      if (parenDepth > 0) { parenDepth--; exprEl.textContent += ' )'; }
     }
+  }
 
-    function setOperator(op) {
-      if (operator && !justCalculated) calculate(true);
-      previous = current;
-      operator = op;
-      justCalculated = false;
-      current = '0';
-      const opSymbols = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-      expressionEl.textContent = `${previous} ${opSymbols[op]}`;
+  // ── Utility ────────────────────────────────────────────────────────────────
+  function clearAll() {
+    current = '0'; previous = null; operator = null;
+    justCalculated = false; parenDepth = 0;
+    exprEl.textContent = '';
+    updateDisplay();
+  }
+
+  function toggleSign() {
+    if (current !== '0' && current !== 'Erro' && current !== 'Indefinido')
+      current = current.startsWith('-') ? current.slice(1) : '-' + current;
+    updateDisplay();
+  }
+
+  function percent() {
+    if (current !== 'Erro' && current !== 'Indefinido')
+      current = fmtNum(parseFloat(current) / 100);
+    updateDisplay();
+  }
+
+  // ── Mode toggles ───────────────────────────────────────────────────────────
+  function toggleAngle() {
+    angleMode = angleMode === 'deg' ? 'rad' : 'deg';
+    btnAngle.textContent = angleMode.toUpperCase();
+    badgeAngle.textContent = angleMode.toUpperCase();
+    badgeAngle.className = 'badge ' + (angleMode === 'deg' ? 'badge-deg' : 'badge-rad');
+  }
+
+  function toggleInv() {
+    invMode = !invMode;
+    btnInv.classList.toggle('on', invMode);
+    badgeInv.classList.toggle('active', invMode);
+    for (const [id, [normal, inv]] of Object.entries(invLabels)) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = invMode ? inv : normal;
     }
+  }
 
-    function calculate(chaining = false) {
-      if (!operator || previous === null) return;
-      const a = parseFloat(previous);
-      const b = parseFloat(current);
-      const opSymbols = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-
-      let result;
-      switch (operator) {
-        case '+': result = a + b; break;
-        case '-': result = a - b; break;
-        case '*': result = a * b; break;
-        case '/': result = b === 0 ? 'Erro' : a / b; break;
-      }
-
-      if (!chaining) {
-        expressionEl.textContent = `${previous} ${opSymbols[operator]} ${current} =`;
-        operator = null;
-        previous = null;
-        justCalculated = true;
-      }
-
-      current = result === 'Erro' ? 'Erro' : String(parseFloat(result.toFixed(10)));
-      updateDisplay();
+  // ── Memory ─────────────────────────────────────────────────────────────────
+  function memAdd() {
+    if (current !== 'Erro' && current !== 'Indefinido') {
+      memory += parseFloat(current);
+      memIndEl.textContent = 'M';
     }
+  }
+  function memRecall() {
+    current = fmtNum(memory);
+    justCalculated = true;
+    updateDisplay();
+  }
+  function memClear() {
+    memory = 0;
+    memIndEl.textContent = '';
+  }
 
-    function clearAll() {
-      current = '0'; previous = null; operator = null; justCalculated = false;
-      expressionEl.textContent = '';
-      updateDisplay();
-    }
-
-    function toggleSign() {
-      if (current !== '0' && current !== 'Erro')
-        current = current.startsWith('-') ? current.slice(1) : '-' + current;
-      updateDisplay();
-    }
-
-    function percent() {
-      if (current !== 'Erro')
-        current = String(parseFloat(current) / 100);
-      updateDisplay();
-    }
-
-    document.addEventListener('keydown', e => {
-      if (e.key >= '0' && e.key <= '9') appendNumber(e.key);
-      else if (e.key === '.') appendDecimal();
-      else if (e.key === '+') setOperator('+');
-      else if (e.key === '-') setOperator('-');
-      else if (e.key === '*') setOperator('*');
-      else if (e.key === '/') { e.preventDefault(); setOperator('/'); }
-      else if (e.key === 'Enter' || e.key === '=') calculate();
-      else if (e.key === 'Escape') clearAll();
-      else if (e.key === 'Backspace') {
-        if (current.length > 1) current = current.slice(0, -1);
-        else current = '0';
-        updateDisplay();
-      }
-    });
-  </script>
+  // ── Keyboard ───────────────────────────────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.key >= '0' && e.key <= '9') appendNumber(e.key);
+    else if (e.key === '.')  appendDecimal();
+    else if (e.key === '+')  setOperator('+');
+    else if (e.key === '-')  setOperator('-');
+    else if (e.key === '*')  setOperator('*');
+    else if (e.key === '/') { e.preventDefault(); setOperator('/'); }
+    else if (e.key === '^')  startPow();
+    else if (e.key === 'Enter' || e.key === '=') calculate();
+    else if (e.key === 'Escape') clearAll();
+    else if (e.key === 'Backspace') backspace();
+    else if (e.key === '(' || e.key === ')') insertParen(e.key);
+  });
+</script>
 </body>
 </html>
